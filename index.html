@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ACEM Guru | Find your teacher</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="navbar">
+    <a href="#" class="logo">
+      <svg width="42" height="42" viewBox="0 0 48 48" aria-hidden="true">
+        <rect width="48" height="48" rx="13" fill="#d4ff4f"/>
+        <path d="M6 20L24 11l18 9-18 9z" fill="#14122b"/>
+        <path d="M14 27v7c5 5 15 5 20 0v-7l-10 5z" fill="#5b3df5"/>
+        <path d="M40 21v12" stroke="#14122b" stroke-width="3" stroke-linecap="round"/>
+      </svg>
+      ACEM Guru
+    </a>
+    <button id="hamburger" aria-label="Open menu" aria-expanded="false"><span></span><span></span><span></span></button>
+    <nav id="navLinks">
+      <a href="#principal">Principal</a>
+      <a href="#teachers">Teachers</a>
+      <a href="#numbers">Faculty stats</a>
+      <a href="#compare">Compare</a>
+      <a href="#about">About</a>
+      <a href="#wishlist">Wishlist (<span id="wishCount">0</span>)</a>
+    </nav>
+  </header>
+
+  <section class="hero">
+    <h1>Who do you want to learn from?</h1>
+    <p>Browse teachers at Advanced College of Engineering and Management, Kalanki.</p>
+    <div class="search">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#5b3df5" stroke-width="2.5" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/></svg>
+      <input type="text" id="search" placeholder="Try “AI”, “Civil” or a teacher name" autocomplete="off" aria-label="Search teachers">
+      <button id="clearSearch" aria-label="Clear search">×</button>
+      <button id="go">Search</button>
+      <div id="suggest"></div>
+    </div>
+    <div id="chips">Popular: <button>Artificial</button><button>Python</button><button>Civil</button></div>
+    <div id="stats"></div>
+  </section>
+
+  <section id="principal">
+    <div class="ring">DS</div>
+    <div>
+      <h2>Prof. Dr. Durga Prasad Sangroula</h2>
+      <p>Principal, Advanced College of Engineering and Management</p>
+      <div class="pstats"><span><b>Professor</b>Academic title</span><span><b>Doctorate</b>Degree</span><span><b>Principal</b>Leads the college</span></div>
+      <a class="outline" href="https://acem.edu.np/pages/about-us/message-from-principal/" target="_blank" rel="noopener">Read the Principal’s message</a>
+    </div>
+  </section>
+
+  <main>
+    <section id="teachers">
+      <h2>All teachers</h2>
+      <div id="filters"></div>
+      <p id="count"></p>
+      <div class="grid" id="teacherGrid"></div>
+    </section>
+
+    <section id="numbers">
+      <h2>Faculty stats</h2>
+      <div id="charts"></div>
+    </section>
+
+    <section id="compare">
+      <h2>Teacher face-off</h2>
+      <div id="compareBox"></div>
+    </section>
+
+    <section id="wishlist">
+      <h2>Your wishlist</h2>
+      <div class="grid" id="wishGrid"></div>
+    </section>
+
+    <section>
+      <h2>Recently viewed</h2>
+      <button class="outline" id="clearRecent">Clear history</button>
+      <div id="recent"></div>
+    </section>
+  </main>
+
+  <section id="about">Loading...</section>
+
+  <footer>
+    <div><h3>ACEM Guru</h3><p>Find the teacher who fits what you want to learn.</p></div>
+    <div><h4>Explore</h4><a href="#teachers">Teachers</a><a href="#compare">Compare</a><a href="#wishlist">Wishlist</a></div>
+    <div><h4>College</h4><p>Bhuwaneshwari Marg, Kalanki 14, Kathmandu</p><a href="tel:+977015234288">01-5234288</a></div>
+    <a class="top" href="#">Back to top ↑</a>
+  </footer>
+
+  <div id="modal">
+    <div class="modal-box" role="dialog" aria-modal="true">
+      <button id="close" aria-label="Close">×</button>
+      <div id="modalContent"></div>
+    </div>
+  </div>
+
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
