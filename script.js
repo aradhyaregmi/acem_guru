@@ -1,4 +1,7 @@
-// 1. Teacher data (add more teachers by copying one object)
+// =====================================================
+// 1. Teacher Data
+// =====================================================
+
 const teachers = [
   { id: 1, name: "Er. Ukesh Thapa", links: [["Portfolio", "https://ukeshthapa.com.np/"], ["Resume", "https://ukeshthapa.com.np/Ukesh-Thapa-CV.pdf"]], degree: "Bachelor’s", since: "2023", role: "Assistant Lecturer and Network Administrator", dept: "Electronics and Computer",
     education: "BE Computer Engineering, ACEM",
@@ -32,266 +35,325 @@ const teachers = [
   { id: 23, name: "Ms. Shiksha Karki", role: "Faculty", dept: "BCA" }
 ];
 
+
+// =====================================================
+// 2. Global Variables
+// =====================================================
+// localStorage stays after closing the browser, sessionStorage only for this tab
 const colors = { "All": "#14122b", "Electronics and Computer": "#5b3df5", "Civil": "#d9480f",
   "Electrical": "#a16207", "Applied Sciences": "#047857", "BCA": "#be185d" };
 let compare = [];
 let ratings = JSON.parse(localStorage.getItem("ratings")) || {}; // your own stars
-
-const matches = (t, text) => [t.name, t.role, t.dept, ...(t.skills || []), ...(t.interests || [])]
-  .join(" ").toLowerCase().includes(text);
-const searchText = () => $("#search").val().toLowerCase().trim();
-
-// "Er. Ukesh Thapa" becomes "UT" (titles end with a dot)
-const initials = name => name.split(" ").filter(w => !w.endsWith(".")).map(w => w[0]).slice(0, 2).join("");
-
-// 2. Saved data
-// localStorage stays after closing the browser, sessionStorage only for this tab
 let wishlist = JSON.parse(localStorage.getItem("wishlist")) || [];
 let recent = JSON.parse(sessionStorage.getItem("recent")) || [];
 let department = "All";
 
-const findTeacher = id => teachers.find(t => t.id === id);
 
-// 3. Build one card
-const linkButtons = t => (t.links || []).map(([label, url]) =>
-  `<a class="outline" href="${url}" target="_blank" rel="noopener">${label}</a>`).join("");
+// =====================================================
+// 3. Document Ready Function
+// =====================================================
+$(document).ready(function () {
 
-// these two stats exist for every teacher
-const baseStats = t => [
-  ["Position", /Head|Chief|Principal/.test(t.role) ? "Leader" : "Faculty"],
-  ["In department", teachers.filter(x => x.dept === t.dept).length]
-];
+    // =====================================================
+    // 4. Helper Functions
+    // =====================================================
+    const matches = (t, text) => [t.name, t.role, t.dept, ...(t.skills || []), ...(t.interests || [])]
+      .join(" ").toLowerCase().includes(text);
+    const searchText = () => $("#search").val().toLowerCase().trim();
 
-const makeCard = t => {
-  const saved = wishlist.includes(t.id);
-  return `
-    <article class="card" style="--c: ${colors[t.dept]}">
-      <div class="band"><span class="avatar">${initials(t.name)}</span></div>
-      <div class="body">
-        <h3>${t.name}</h3>
-        <p>${t.role}</p>
-        <p class="dept">${t.dept}</p>
-        <dl>${[...baseStats(t), ["Degree", t.degree], ["At ACEM since", t.since], ["Experience", t.experience],
-          ["Publications", t.pubs], ["Research areas", t.interests?.length], ["Skills", t.skills?.length]]
-          .filter(([, value]) => value)
-          .map(([label, value]) => `<div><dd>${value}</dd><dt>${label}</dt></div>`).join("")}</dl>
-        <p class="rating">Your rating ${[1, 2, 3, 4, 5].map(n =>
-          `<button class="star ${n <= (ratings[t.id] || 0) ? "lit" : ""}" data-id="${t.id}" data-n="${n}" aria-label="${n} stars">★</button>`).join("")}
-          ${ratings[t.id] ? `<button class="unrate" data-id="${t.id}">Clear</button>` : ""}</p>
-        <div class="actions links">${linkButtons(t)}</div>
-        <div class="actions">
-          <button class="view" data-id="${t.id}">View</button>
-          <button class="outline save ${saved ? "on" : ""}" data-id="${t.id}">${saved ? "♥ Saved" : "♡ Save"}</button>
-          <button class="outline pick ${compare.includes(t.id) ? "on" : ""}" data-id="${t.id}">${compare.includes(t.id) ? "✓ Comparing" : "Compare"}</button>
-        </div>
-      </div>
-    </article>`;
-};
+    // "Er. Ukesh Thapa" becomes "UT" (titles end with a dot)
+    const initials = name => name.split(" ").filter(w => !w.endsWith(".")).map(w => w[0]).slice(0, 2).join("");
 
-const showCompare = () => {
-  const [a, b] = compare.map(findTeacher);
-  const select = (slot, chosen) => `<select data-slot="${slot}" aria-label="Teacher ${slot + 1}">
-    <option value="">Pick a teacher</option>
-    ${teachers.map(t => `<option value="${t.id}" ${chosen?.id === t.id ? "selected" : ""}>${t.name}</option>`).join("")}</select>`;
 
-  let rows = "<p class='hint'>Pick two teachers to see them head to head.</p>";
-  if (a && b) {
-    const fields = [["Role", t => t.role], ["Department", t => t.dept], ["Degree", t => t.degree],
-      ["At ACEM since", t => t.since], ["Experience", t => t.experience], ["Publications", t => t.pubs],
-      ["Skills", t => t.skills?.join(", ")], ["Areas of work", t => t.interests?.join(", ")], ["Your rating", t => ratings[t.id]]];
-    rows = fields.filter(([, get]) => get(a) || get(b)).map(([label, get]) => {
-      const x = get(a), y = get(b);
-      const win = (p, q) => typeof p === "number" && p > (q || 0) ? "win" : "";
-      return `<div class="row"><p class="${win(x, y)}">${x || "Not listed"}</p><h4>${label}</h4><p class="${win(y, x)}">${y || "Not listed"}</p></div>`;
-    }).join("") + `<button class="outline" id="resetCompare">Start over</button>`;
-  }
-  $("#compareBox").html(`<div class="pickers">${select(0, a)}<b>VS</b>${select(1, b)}</div>${rows}`);
-};
+    const findTeacher = id => teachers.find(t => t.id === id);
 
-$("#compareBox").on("change", "select", e => {
-  const picks = [compare[0], compare[1]];
-  picks[$(e.currentTarget).data("slot")] = Number(e.currentTarget.value);
-  compare = [...new Set(picks.filter(Boolean))];
-  showTeachers();
-  showWishlist();
-  showCompare();
-});
-$("#compareBox").on("click", "#resetCompare", () => {
-  compare = [];
-  showTeachers();
-  showWishlist();
-  showCompare();
-});
+    // =====================================================
+    // 5. Teacher Cards
+    // =====================================================
+    const linkButtons = t => (t.links || []).map(([label, url]) =>
+      `<a class="outline" href="${url}" target="_blank" rel="noopener">${label}</a>`).join("");
 
-// 4. Show teachers, wishlist and recently viewed
-const showTeachers = () => {
-  const list = teachers.filter(t => matches(t, searchText()) && (department === "All" || t.dept === department));
-  $("#count").text(`Showing ${list.length} of ${teachers.length} teachers`);
+    // these two stats exist for every teacher
+    const baseStats = t => [
+      ["Position", /Head|Chief|Principal/.test(t.role) ? "Leader" : "Faculty"],
+      ["In department", teachers.filter(x => x.dept === t.dept).length]
+    ];
 
-  $("#teacherGrid").html(list.map(makeCard).join("") || "<p>No match. Try another word or department.</p>");
-};
+    const makeCard = t => {
+      const saved = wishlist.includes(t.id);
+      return `
+        <article class="card" style="--c: ${colors[t.dept]}">
+          <div class="band"><span class="avatar">${initials(t.name)}</span></div>
+          <div class="body">
+            <h3>${t.name}</h3>
+            <p>${t.role}</p>
+            <p class="dept">${t.dept}</p>
+            <dl>${[...baseStats(t), ["Degree", t.degree], ["At ACEM since", t.since], ["Experience", t.experience],
+              ["Publications", t.pubs], ["Research areas", t.interests?.length], ["Skills", t.skills?.length]]
+              .filter(([, value]) => value)
+              .map(([label, value]) => `<div><dd>${value}</dd><dt>${label}</dt></div>`).join("")}</dl>
+            <p class="rating">Your rating ${[1, 2, 3, 4, 5].map(n =>
+              `<button class="star ${n <= (ratings[t.id] || 0) ? "lit" : ""}" data-id="${t.id}" data-n="${n}" aria-label="${n} stars">★</button>`).join("")}
+              ${ratings[t.id] ? `<button class="unrate" data-id="${t.id}">Clear</button>` : ""}</p>
+            <div class="actions links">${linkButtons(t)}</div>
+            <div class="actions">
+              <button class="view" data-id="${t.id}">View</button>
+              <button class="outline save ${saved ? "on" : ""}" data-id="${t.id}">${saved ? "♥ Saved" : "♡ Save"}</button>
+              <button class="outline pick ${compare.includes(t.id) ? "on" : ""}" data-id="${t.id}">${compare.includes(t.id) ? "✓ Comparing" : "Compare"}</button>
+            </div>
+          </div>
+        </article>`;
+    };
 
-const showWishlist = () => {
-  const list = teachers.filter(t => wishlist.includes(t.id));
-  $("#wishGrid").html(list.map(makeCard).join("") || "<p>Press Save on a teacher to keep them here.</p>");
-  $("#wishCount").text(list.length);
-};
+    // =====================================================
+    // 6. Teacher Comparison
+    // =====================================================
+    const showCompare = () => {
+      const [a, b] = compare.map(findTeacher);
+      const select = (slot, chosen) => `<select data-slot="${slot}" aria-label="Teacher ${slot + 1}">
+        <option value="">Pick a teacher</option>
+        ${teachers.map(t => `<option value="${t.id}" ${chosen?.id === t.id ? "selected" : ""}>${t.name}</option>`).join("")}</select>`;
 
-const showRecent = () => {
-  const list = recent.map(findTeacher).filter(Boolean); // skips ids that no longer exist
-  const buttons = list.map(t => `<button class="view" data-id="${t.id}">${t.name}</button>`);
-  $("#recent").html(buttons.join("") || "<p>Profiles you open will show up here.</p>");
-  $("#clearRecent").toggle(list.length > 0);
-};
+      let rows = "<p class='hint'>Pick two teachers to see them head to head.</p>";
+      if (a && b) {
+        const fields = [["Role", t => t.role], ["Department", t => t.dept], ["Degree", t => t.degree],
+          ["At ACEM since", t => t.since], ["Experience", t => t.experience], ["Publications", t => t.pubs],
+          ["Skills", t => t.skills?.join(", ")], ["Areas of work", t => t.interests?.join(", ")], ["Your rating", t => ratings[t.id]]];
+        rows = fields.filter(([, get]) => get(a) || get(b)).map(([label, get]) => {
+          const x = get(a), y = get(b);
+          const win = (p, q) => typeof p === "number" && p > (q || 0) ? "win" : "";
+          return `<div class="row"><p class="${win(x, y)}">${x || "Not listed"}</p><h4>${label}</h4><p class="${win(y, x)}">${y || "Not listed"}</p></div>`;
+        }).join("") + `<button class="outline" id="resetCompare">Start over</button>`;
+      }
+      $("#compareBox").html(`<div class="pickers">${select(0, a)}<b>VS</b>${select(1, b)}</div>${rows}`);
+    };
 
-// 5. Profile popup
-const openProfile = id => {
-  const t = findTeacher(id);
-  const list = (title, items) =>
-    items ? `<h3>${title}</h3><ul>${items.map(i => `<li>${i}</li>`).join("")}</ul>` : "";
+    $("#compareBox").on("change", "select", function () {
+      const picks = [compare[0], compare[1]];
+      picks[$(this).data("slot")] = Number(this.value);
+      compare = [...new Set(picks.filter(Boolean))];
+      showTeachers();
+      showWishlist();
+      showCompare();
+    });
+    $("#compareBox").on("click", "#resetCompare", () => {
+      compare = [];
+      showTeachers();
+      showWishlist();
+      showCompare();
+    });
 
-  $("#modalContent").html(`
-    <h2>${t.name}</h2>
-    <p>${t.role}, ${t.dept}</p>
-    ${t.education ? `<h3>Education</h3><p>${t.education}</p>` : ""}
-    ${list("Skills", t.skills)}
-    ${list("Areas of work", t.interests)}
-    <div class="actions">${linkButtons(t)}</div>
-  `);
-  $("#modal").fadeIn(150);
+    // =====================================================
+    // 7. Show Teachers, Wishlist and Recent
+    // =====================================================
+    const showTeachers = () => {
+      const list = teachers.filter(t => matches(t, searchText()) && (department === "All" || t.dept === department));
+      $("#count").text(`Showing ${list.length} of ${teachers.length} teachers`);
 
-  // newest first, no repeats, maximum 4
-  recent = [id, ...recent.filter(x => x !== id)].slice(0, 4);
-  sessionStorage.setItem("recent", JSON.stringify(recent));
-  showRecent();
-};
+      $("#teacherGrid").html(list.map(makeCard).join("") || "<p>No match. Try another word or department.</p>");
+    };
 
-// 6. Events
-["All", ...new Set(teachers.map(t => t.dept))].forEach(d => {
-  const count = teachers.filter(t => d === "All" || t.dept === d).length;
-  $("#filters").append(`<button class="${d === "All" ? "active" : ""}" data-dept="${d}" style="--c: ${colors[d]}"><strong>${count}</strong>${d}</button>`);
-});
+    const showWishlist = () => {
+      const list = teachers.filter(t => wishlist.includes(t.id));
+      $("#wishGrid").html(list.map(makeCard).join("") || "<p>Press Save on a teacher to keep them here.</p>");
+      $("#wishCount").text(list.length);
+    };
 
-$("#filters").on("click", "button", e => {
-  department = $(e.currentTarget).data("dept");
-  $("#filters button").removeClass("active");
-  $(e.currentTarget).addClass("active");
-  showTeachers();
-});
+    const showRecent = () => {
+      const list = recent.map(findTeacher).filter(Boolean); // skips ids that no longer exist
+      const buttons = list.map(t => `<button class="view" data-id="${t.id}">${t.name}</button>`);
+      $("#recent").html(buttons.join("") || "<p>Profiles you open will show up here.</p>");
+      $("#clearRecent").toggle(list.length > 0);
+    };
 
-$(document).on("click", ".pick", e => {
-  const id = $(e.currentTarget).data("id");
-  if (compare.includes(id)) {
-    compare = compare.filter(x => x !== id);
-  } else {
-    compare = [...compare, id].slice(-2); // keep the latest two
-  }
-  showTeachers();
-  showWishlist();
-  showCompare();
-});
+    // =====================================================
+    // 8. Profile Popup
+    // =====================================================
+    const openProfile = id => {
+      const t = findTeacher(id);
+      const list = (title, items) =>
+        items ? `<h3>${title}</h3><ul>${items.map(i => `<li>${i}</li>`).join("")}</ul>` : "";
 
-$("#clearRecent").on("click", () => {
-  recent = [];
-  sessionStorage.removeItem("recent");
-  showRecent();
-});
+      $("#modalContent").html(`
+        <h2>${t.name}</h2>
+        <p>${t.role}, ${t.dept}</p>
+        ${t.education ? `<h3>Education</h3><p>${t.education}</p>` : ""}
+        ${list("Skills", t.skills)}
+        ${list("Areas of work", t.interests)}
+        <div class="actions">${linkButtons(t)}</div>
+      `);
+      $("#modal").fadeIn(150);
 
-// numbers in the header
-const departments = new Set(teachers.map(t => t.dept)).size;
-const heads = teachers.filter(t => t.role.startsWith("Head")).length;
-$("#stats").html([[teachers.length, "teachers"], [departments, "departments"], [heads, "department heads"]]
-  .map(([n, label]) => `<p><strong>${n}</strong>${label}</p>`).join(""));
+      // newest first, no repeats, maximum 4
+      recent = [id, ...recent.filter(x => x !== id)].slice(0, 4);
+      sessionStorage.setItem("recent", JSON.stringify(recent));
+      showRecent();
+    };
 
-const showSuggest = () => {
-  const text = searchText();
-  const list = text ? teachers.filter(t => matches(t, text)).slice(0, 5) : [];
-  $("#suggest").html(list.map(t =>
-    `<button class="view" data-id="${t.id}"><b>${initials(t.name)}</b><span>${t.name}<small>${t.dept}</small></span></button>`).join(""));
-  $("#clearSearch").toggle(text !== "");
-};
+    // =====================================================
+    // 9. Department Filters
+    // =====================================================
+    ["All", ...new Set(teachers.map(t => t.dept))].forEach(d => {
+      const count = teachers.filter(t => d === "All" || t.dept === d).length;
+      $("#filters").append(`<button class="${d === "All" ? "active" : ""}" data-dept="${d}" style="--c: ${colors[d]}"><strong>${count}</strong>${d}</button>`);
+    });
 
-const search = () => {
-  showTeachers();
-  showSuggest();
-};
+    $("#filters").on("click", "button", function () {
+      department = $(this).data("dept");
+      $("#filters button").removeClass("active");
+      $(this).addClass("active");
+      showTeachers();
+    });
 
-const goToResults = () => {
-  $("#suggest").empty();
-  $("#teachers")[0].scrollIntoView();
-};
+    // =====================================================
+    // 10. Compare Buttons
+    // =====================================================
+    $(document).on("click", ".pick", function () {
+      const id = $(this).data("id");
+      if (compare.includes(id)) {
+        compare = compare.filter(x => x !== id);
+      } else {
+        compare = [...compare, id].slice(-2); // keep the latest two
+      }
+      showTeachers();
+      showWishlist();
+      showCompare();
+    });
 
-$("#search").on("input focus", search);
-$("#search").on("keydown", e => { if (e.key === "Enter") goToResults(); });
-$("#go").on("click", goToResults);
-$("#clearSearch").on("click", () => { $("#search").val("").trigger("focus"); });
-$("#chips button").on("click", e => {
-  $("#search").val($(e.currentTarget).text());
-  showTeachers();
-  goToResults();
-});
-$(document).on("click", e => { if (!$(e.target).closest(".search").length) $("#suggest").empty(); });
+    // =====================================================
+    // 11. Recently Viewed (Session Storage)
+    // =====================================================
+    $("#clearRecent").on("click", () => {
+      recent = [];
+      sessionStorage.removeItem("recent");
+      showRecent();
+    });
 
-$(document).on("click", ".unrate", e => {
-  delete ratings[$(e.currentTarget).data("id")];
-  localStorage.setItem("ratings", JSON.stringify(ratings));
-  showTeachers();
-  showWishlist();
-  showCompare();
-});
+    // =====================================================
+    // 12. Header Numbers
+    // =====================================================
+    // numbers in the header
+    const departments = new Set(teachers.map(t => t.dept)).size;
+    const heads = teachers.filter(t => t.role.startsWith("Head")).length;
+    $("#stats").html([[teachers.length, "teachers"], [departments, "departments"], [heads, "department heads"]]
+      .map(([n, label]) => `<p><strong>${n}</strong>${label}</p>`).join(""));
 
-$(document).on("click", ".star", e => {
-  const { id, n } = $(e.currentTarget).data();
-  ratings[id] = n;
-  localStorage.setItem("ratings", JSON.stringify(ratings));
-  showTeachers();
-  showWishlist();
-  showCompare();
-});
+    // =====================================================
+    // 13. Search
+    // =====================================================
+    const showSuggest = () => {
+      const text = searchText();
+      const list = text ? teachers.filter(t => matches(t, text)).slice(0, 5) : [];
+      $("#suggest").html(list.map(t =>
+        `<button class="view" data-id="${t.id}"><b>${initials(t.name)}</b><span>${t.name}<small>${t.dept}</small></span></button>`).join(""));
+      $("#clearSearch").toggle(text !== "");
+    };
 
-// bar charts made from plain divs
-const chart = (title, groups) => {
-  const max = Math.max(...groups.map(g => g[1]));
-  return `<div class="chart"><h3>${title}</h3>${groups.map(([label, n, color]) =>
-    `<p>${label}<b>${n}</b></p><div class="bar"><i style="width:${n / max * 100}%; background:${color}"></i></div>`).join("")}</div>`;
-};
-const countOf = test => teachers.filter(test).length;
-$("#charts").html(
-  chart("Teachers by department", [...new Set(teachers.map(t => t.dept))].map(d => [d, countOf(t => t.dept === d), colors[d]])) +
-  chart("Highest degree listed", ["PhD", "Doctorate", "Master’s", "Bachelor’s"].map(d => [d, countOf(t => t.degree === d), "#5b3df5"]))
-);
+    const search = () => {
+      showTeachers();
+      showSuggest();
+    };
 
-$(document).on("click", ".view", e => openProfile($(e.currentTarget).data("id")));
+    const goToResults = () => {
+      $("#suggest").empty();
+      $("#teachers")[0].scrollIntoView();
+    };
 
-$(document).on("click", ".save", e => {
-  const id = $(e.currentTarget).data("id");
-  wishlist = wishlist.includes(id) ? wishlist.filter(x => x !== id) : [...wishlist, id];
-  localStorage.setItem("wishlist", JSON.stringify(wishlist));
-  showTeachers();
-  showWishlist();
-});
+    $("#search").on("input focus", search);
+    $("#search").on("keydown", e => { if (e.key === "Enter") goToResults(); });
+    $("#go").on("click", goToResults);
+    $("#clearSearch").on("click", () => { $("#search").val("").trigger("focus"); });
+    $("#chips button").on("click", function () {
+      $("#search").val($(this).text());
+      showTeachers();
+      goToResults();
+    });
+    $(document).on("click", e => { if (!$(e.target).closest(".search").length) $("#suggest").empty(); });
 
-const setMenu = open => {
-  $("#navLinks, #hamburger").toggleClass("open", open);
-  $("#hamburger").attr("aria-expanded", open);
-};
-$("#hamburger").on("click", () => setMenu(!$("#navLinks").hasClass("open")));
-$("#navLinks a").on("click", () => setMenu(false));
+    // =====================================================
+    // 14. Star Ratings (Local Storage)
+    // =====================================================
+    $(document).on("click", ".unrate", function () {
+      delete ratings[$(this).data("id")];
+      localStorage.setItem("ratings", JSON.stringify(ratings));
+      showTeachers();
+      showWishlist();
+      showCompare();
+    });
 
-$("#close").on("click", () => $("#modal").fadeOut(150));
-$("#modal").on("click", e => {
-  if (e.target.id === "modal") $("#modal").fadeOut(150);
-});
+    $(document).on("click", ".star", function () {
+      const { id, n } = $(this).data();
+      ratings[id] = n;
+      localStorage.setItem("ratings", JSON.stringify(ratings));
+      showTeachers();
+      showWishlist();
+      showCompare();
+    });
 
-// 7. First load
-showTeachers();
-showWishlist();
-showRecent();
-showCompare();
+    // =====================================================
+    // 15. Faculty Stats Charts
+    // =====================================================
+    // bar charts made from plain divs
+    const chart = (title, groups) => {
+      const max = Math.max(...groups.map(g => g[1]));
+      return `<div class="chart"><h3>${title}</h3>${groups.map(([label, n, color]) =>
+        `<p>${label}<b>${n}</b></p><div class="bar"><i style="width:${n / max * 100}%; background:${color}"></i></div>`).join("")}</div>`;
+    };
+    const countOf = test => teachers.filter(test).length;
+    $("#charts").html(
+      chart("Teachers by department", [...new Set(teachers.map(t => t.dept))].map(d => [d, countOf(t => t.dept === d), colors[d]])) +
+      chart("Highest degree listed", ["PhD", "Doctorate", "Master’s", "Bachelor’s"].map(d => [d, countOf(t => t.degree === d), "#5b3df5"]))
+    );
 
-// AJAX: jQuery loads about.html into the page without a refresh
-$("#about").load("about.html", (response, status) => {
-  if (status === "error") {
-    $("#about").text("Open this site with Live Server to load the About section.");
-  }
+    // =====================================================
+    // 16. View and Wishlist Buttons (Local Storage)
+    // =====================================================
+    $(document).on("click", ".view", function () {
+      openProfile($(this).data("id"));
+    });
+
+    $(document).on("click", ".save", function () {
+      const id = $(this).data("id");
+      wishlist = wishlist.includes(id) ? wishlist.filter(x => x !== id) : [...wishlist, id];
+      localStorage.setItem("wishlist", JSON.stringify(wishlist));
+      showTeachers();
+      showWishlist();
+    });
+
+    // =====================================================
+    // 17. Hamburger Menu
+    // =====================================================
+    const setMenu = open => {
+      $("#navLinks, #hamburger").toggleClass("open", open);
+      $("#hamburger").attr("aria-expanded", open);
+    };
+    $("#hamburger").on("click", () => setMenu(!$("#navLinks").hasClass("open")));
+    $("#navLinks a").on("click", () => setMenu(false));
+
+    // =====================================================
+    // 18. Close the Popup
+    // =====================================================
+    $("#close").on("click", () => $("#modal").fadeOut(150));
+    $("#modal").on("click", e => {
+      if (e.target.id === "modal") $("#modal").fadeOut(150);
+    });
+
+    // =====================================================
+    // 19. First Load
+    // =====================================================
+    showTeachers();
+    showWishlist();
+    showRecent();
+    showCompare();
+
+    // =====================================================
+    // 20. Load About Section (AJAX)
+    // =====================================================
+    // AJAX: jQuery loads about.html into the page without a refresh
+    $("#about").load("about.html section > *", (response, status) => {
+      if (status === "error") {
+        $("#about").text("Open this site with Live Server to load the About section.");
+      }
+    });
+
 });
