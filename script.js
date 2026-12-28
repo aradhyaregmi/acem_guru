@@ -1,5 +1,5 @@
 // =====================================================
-// 1. Teacher Data
+// 1. Teacher Data (copy one object to add a teacher)
 // =====================================================
 
 const teachers = [
@@ -73,9 +73,8 @@ $(document).ready(function () {
     const linkButtons = t => (t.links || []).map(([label, url]) =>
       `<a class="outline" href="${url}" target="_blank" rel="noopener">${label}</a>`).join("");
 
-    // these two stats exist for every teacher
+    // this stat exists for every teacher
     const baseStats = t => [
-      ["Position", /Head|Chief|Principal/.test(t.role) ? "Leader" : "Faculty"],
       ["In department", teachers.filter(x => x.dept === t.dept).length]
     ];
 
